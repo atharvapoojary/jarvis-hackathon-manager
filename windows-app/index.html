@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jarvis — AI Competition & Hackathon Personal Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0e1013;
+            --card-bg: #15181e;
+            --card-footer: #111318;
+            --accent-orange: #e65300;
+            --accent-green: #22c55e;
+            --accent-cyan: #38bdf8;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(ellipse at 50% 0%, rgba(30, 41, 59, 0.45) 0%, rgba(14, 16, 19, 0.96) 75%),
+                repeating-linear-gradient(-28deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 2px, transparent 2px, transparent 18px);
+        }
+
+        .font-display {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Jarvis Competition Card Styling */
+        .jarvis-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.75);
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .jarvis-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(56, 189, 248, 0.45);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9), 0 0 25px rgba(56, 189, 248, 0.15);
+        }
+
+        .jarvis-card.alarm-active {
+            border-color: rgba(245, 158, 11, 0.65);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9), 0 0 25px rgba(245, 158, 11, 0.14);
+        }
+
+        /* Top HUD bar */
+        .hud-panel {
+            background: linear-gradient(180deg, rgba(28, 32, 39, 0.92) 0%, rgba(18, 21, 26, 0.95) 100%);
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+        }
+
+        /* Glowing status dot */
+        @keyframes pulse-cyan {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+            50% { box-shadow: 0 0 0 5px rgba(56, 189, 248, 0); }
+        }
+        .status-dot-live {
+            animation: pulse-cyan 2s infinite;
+        }
+
+        @keyframes pulse-amber {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
+            50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+        }
+        .alarm-ringing {
+            animation: pulse-amber 1s infinite;
+        }
+
+        /* Poster image hover zoom */
+        .poster-img {
+            transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .jarvis-card:hover .poster-img {
+            transform: scale(1.05);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0e1013;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="justify-between">
+
+    <!-- TOP HEADER & JARVIS SYSTEM HUD -->
+    <header class="w-full flex flex-col lg:flex-row items-stretch lg:items-start justify-between z-20">
+        <!-- Left Brand & Title -->
+        <div class="flex items-center justify-between px-4 sm:px-7 py-3.5 lg:py-4">
+            <div class="flex items-center gap-3.5">
+                <!-- Jarvis AI Core Emblem -->
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-sky-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-sky-600/30 border border-sky-300/40">
+                    <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-wide text-slate-100 font-display uppercase">JARVIS</h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Competition Discovery, Dual-Deadline Alarms &amp; Milestone Tracker</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons on Mobile/Tablet -->
+            <div class="flex items-center gap-2 lg:hidden">
+                <button onclick="handleGmailAction()" id="gmailMobileBtn" class="px-3 py-2 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-xs font-bold tracking-wide text-white transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20" title="Connect or Sync Gmail">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <span id="gmailMobileBtnText">Connect Gmail</span>
+                </button>
+                <button onclick="openDiscoveryModal()" class="px-4 py-2 rounded-md bg-sky-600 hover:bg-sky-500 text-xs sm:text-sm font-bold tracking-wide text-white transition flex items-center gap-2 shadow-lg shadow-sky-600/30">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <span>AI Discover</span>
+                </button>
+                <button onclick="testAudibleAlarm()" class="w-9 h-9 rounded-full border border-amber-500/50 bg-amber-500/10 flex items-center justify-center text-amber-300 hover:bg-amber-500/20 transition" title="Test Audible Alarm">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right System Telemetry HUD -->
+        <div class="hud-panel flex flex-wrap items-center justify-between lg:justify-end gap-4 sm:gap-6 px-4 sm:px-6 py-2.5 lg:rounded-bl-md">
+            <!-- Scheduler & Alarm Indicators -->
+            <div class="flex items-center gap-3.5">
+                <div class="flex flex-col items-center">
+                    <span class="text-[9px] font-bold text-slate-400 tracking-wider">ENROLLED</span>
+                    <div id="hudEnrolledCount" class="w-7 h-7 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs font-bold text-white font-mono-tech">3</div>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-[9px] font-bold text-slate-400 tracking-wider">ALARMS</span>
+                    <div id="hudAlarmCount" class="w-7 h-7 rounded-full border-2 border-amber-400 bg-amber-500/10 flex items-center justify-center text-xs font-bold text-amber-300 font-mono-tech" title="Active Dual-Deadline Alarms">6</div>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-[9px] font-bold text-slate-400 tracking-wider">PREP</span>
+                    <div id="hudAvgPrep" class="w-8 h-7 rounded-b-lg border-2 border-emerald-400 bg-emerald-500/10 flex items-center justify-center text-[11px] font-bold text-emerald-300 font-mono-tech" title="Overall Milestone Completion">58%</div>
+                </div>
+            </div>
+
+            <!-- Test Audible Alarm Button (Desktop) -->
+            <div class="hidden xl:flex items-center gap-3 pl-3 border-l border-slate-700/60">
+                <button onclick="testAudibleAlarm()" id="testAlarmBtn" class="flex items-center gap-2 px-3 py-1.5 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-semibold transition" title="Simulate winsound + Desktop Notification">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                    <span>Test Alarm</span>
+                </button>
+            </div>
+
+            <!-- Active User Badge & Logout -->
+            <div id="hudUserSection" class="flex items-center gap-2 pl-2 border-l border-slate-700/60">
+                <span id="hudUsernameBadge" class="hidden px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-mono-tech font-semibold"></span>
+                <button onclick="logoutUser()" id="logoutBtn" class="hidden px-2.5 py-1 rounded border border-slate-700 hover:border-rose-500/60 hover:text-rose-300 text-slate-300 text-xs font-semibold transition">Logout</button>
+                <button onclick="openAuthModal('login')" id="openLoginBtn" class="px-3 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">Sign In</button>
+            </div>
+
+            <!-- Live Clock & Ordinal Today Date -->
+            <div class="text-right pl-2">
+                <div id="liveClock" class="text-lg sm:text-xl font-light tracking-wider text-slate-100 font-mono-tech">01:27</div>
+                <div id="liveOrdinalDate" class="text-[10px] text-slate-400 font-mono-tech">13 th december 2026</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ACTIVE ALARM BANNER (Hidden unless backend alarm is ringing/active) -->
+    <div id="activeAlarmBanner" class="hidden w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-2 z-20">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-md bg-amber-500/15 border border-amber-400/60 text-amber-200 shadow-lg">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 alarm-ringing"></span>
+                <span id="activeAlarmText">Alarm active</span>
+            </div>
+            <button onclick="dismissActiveAlarm()" class="px-3.5 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold uppercase tracking-wider transition">
+                Dismiss Alarm
+            </button>
+        </div>
+    </div>
+
+    <!-- SUB-BAR: AI COMPETITION DISCOVERY & FILTERS -->
+    <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-3 pb-1 flex flex-wrap items-center justify-between gap-3 z-10">
+        <div class="flex items-center gap-3">
+            <button onclick="openHelpModal()" class="w-9 h-9 rounded-full border border-slate-600/80 bg-slate-900/80 flex items-center justify-center text-slate-300 hover:text-white hover:border-slate-300 transition shadow-md" title="How Jarvis Works">
+                <span class="font-bold text-base">?</span>
+            </button>
+            <div class="flex items-center bg-slate-900/85 border border-slate-800 rounded-md p-1 text-xs">
+                <button onclick="filterEvents('ALL')" id="filter-ALL" class="filter-btn px-3 py-1 rounded bg-slate-700 text-white font-semibold transition">Enrolled (3)</button>
+                <button onclick="filterEvents('DUE_SOON')" id="filter-DUE_SOON" class="filter-btn px-3 py-1 rounded text-slate-400 hover:text-white transition">Urgent Deadlines</button>
+                <button onclick="filterEvents('COMPLETED')" id="filter-COMPLETED" class="filter-btn px-3 py-1 rounded text-slate-400 hover:text-white transition">100% Ready</button>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap justify-end">
+            <span id="toastBanner" class="hidden text-xs bg-sky-500/20 border border-sky-500/40 text-sky-200 px-3 py-1.5 rounded-md font-medium"></span>
+            <span id="gmailConnectedBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-mono-tech">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="gmailConnectedEmail"></span>
+            </span>
+            <button onclick="handleGmailAction()" id="gmailActionBtn" class="hidden lg:flex items-center gap-2.5 px-5 py-3 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 border border-emerald-400/40 text-sm font-display font-bold tracking-wider uppercase text-emerald-300 transition transform hover:-translate-y-0.5 shadow-lg">
+                <svg id="gmailActionIcon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <span id="gmailActionBtnText">Connect Gmail</span>
+            </button>
+            <button onclick="openDiscoveryModal()" class="hidden lg:flex items-center gap-3 px-6 py-3 rounded-lg bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 border border-sky-300/30 text-sm font-display font-bold tracking-wider uppercase text-white transition transform hover:-translate-y-0.5 shadow-xl shadow-sky-600/30">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span>+ AI Discover Competition</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN SCROLLABLE COMPETITION CARD GRID -->
+    <main class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 py-6 flex-1 flex items-center">
+        <div id="cardsGrid" class="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 xl:gap-6">
+            <!-- Enrolled Competition Cards injected dynamically -->
+        </div>
+    </main>
+
+    <!-- COMPETITION DETAILS & PREPARATION MILESTONES MODAL -->
+    <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-[#15181e] border border-slate-700 w-full max-w-2xl rounded-lg shadow-2xl overflow-hidden my-auto">
+            <!-- Modal Poster Banner -->
+            <div id="modalBanner" class="h-44 relative flex flex-col justify-between p-5 bg-cover bg-center">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#15181e] via-[#15181e]/55 to-black/35"></div>
+                <div class="relative z-10 flex items-center justify-between">
+                    <span id="modalAlarmPill" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 border border-amber-400/50 text-amber-300 flex items-center gap-2 backdrop-blur-md">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span> Dual Alarms Armed
+                    </span>
+                    <button onclick="closeEventModal()" class="w-8 h-8 rounded-full bg-black/60 hover:bg-black text-slate-300 hover:text-white flex items-center justify-center transition">✕</button>
+                </div>
+                <div class="relative z-10">
+                    <div class="text-xs font-display font-bold tracking-widest text-sky-400 uppercase" id="modalSlotLabel">EVENT 01</div>
+                    <h2 class="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight drop-shadow" id="modalTitle">Competition Title</h2>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                <!-- Grounded Rules & Eligibility Summary -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#101217] p-4 rounded border border-slate-800 text-xs">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400 mb-1">Official Rules Summary</div>
+                        <p id="modalRules" class="text-slate-300 leading-relaxed"></p>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-1">Eligibility Criteria</div>
+                        <p id="modalEligibility" class="text-slate-300 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- Dual-Deadline Schedule & Alarm Toggle -->
+                <div class="bg-[#101217] p-4 rounded border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Dual-Deadline Alarm Schedule (APScheduler + Audible Alert)
+                        </span>
+                        <button onclick="toggleEventAlarm()" id="modalToggleAlarmBtn" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
+                            Alarms Active
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded bg-[#161920] border border-slate-800">
+                            <div class="text-[10px] text-slate-400 uppercase">1. Registration Deadline</div>
+                            <div id="modalRegDate" class="text-sm font-bold text-white font-mono-tech mt-0.5">14 th december 2026</div>
+                            <div id="modalRegAlerts" class="text-[11px] text-amber-300/90 mt-1">Alerts: 13 th december 2026 &amp; 14 th december 2026</div>
+                        </div>
+                        <div class="p-3 rounded bg-[#161920] border border-slate-800">
+                            <div class="text-[10px] text-slate-400 uppercase">2. Event / Submission Window</div>
+                            <div id="modalSubDate" class="text-sm font-bold text-white font-mono-tech mt-0.5">22 nd december 2026</div>
+                            <div id="modalStartAlerts" class="text-[11px] text-sky-300/90 mt-1 hidden"></div>
+                            <div id="modalSubAlerts" class="text-[11px] text-amber-300/90 mt-1">Alerts: 21 st december 2026 &amp; 22 nd december 2026</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Preparation Checklist & Progress -->
+                <div class="bg-[#101217] p-4 rounded border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Preparation Milestones Checklist</span>
+                        <span id="modalProgressText" class="text-xs font-mono-tech font-bold text-emerald-400">0% Complete</span>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="modalProgressBar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Checklist Items -->
+                    <div id="modalChecklist" class="space-y-2 pt-1">
+                        <!-- Checkboxes injected dynamically -->
+                    </div>
+
+                    <!-- Add New Milestone Input -->
+                    <div class="flex gap-2 pt-2">
+                        <input type="text" id="newMilestoneInput" placeholder="Add preparation milestone (e.g., Record 3-min demo video)..." class="flex-1 bg-[#181c24] border border-slate-700 focus:border-sky-400 rounded px-3 py-1.5 text-xs text-white outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();addMilestone();}">
+                        <button onclick="addMilestone()" class="px-3.5 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white transition">
+                            + Add Step
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Action Footer -->
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                    <button onclick="deleteCurrentEvent()" class="px-3 py-1.5 rounded text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition">
+                        Remove Event
+                    </button>
+                    <div class="flex items-center gap-2.5">
+                        <button onclick="testAudibleAlarm()" class="px-3.5 py-2 rounded border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 transition">
+                            Ring Alarm Now
+                        </button>
+                        <button onclick="closeEventModal()" class="px-5 py-2 rounded bg-sky-600 hover:bg-sky-500 text-xs font-bold tracking-wider uppercase text-white transition">
+                            Done
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI COMPETITION DISCOVERY & SUMMARIZER MODAL -->
+    <div id="discoveryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#15181e] border border-slate-700 w-full max-w-xl rounded-lg shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-[#11141a]">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400 status-dot-live"></span>
+                    <h3 class="font-display font-bold text-base sm:text-lg text-white tracking-wide">AI COMPETITION DISCOVERY &amp; SUMMARIZER</h3>
+                </div>
+                <button onclick="closeDiscoveryModal()" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+
+            <div class="p-6 space-y-4 text-sm">
+                <!-- Step 1: Prompt Gemini Search Grounding -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Enter Hackathon or Competition Name</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="discoverQueryInput" placeholder="e.g., Smart India Hackathon 2026 or ETHIndia..." class="flex-1 bg-[#101217] border border-slate-700 focus:border-sky-400 rounded px-3 py-2 text-sm text-white outline-none">
+                        <button type="button" onclick="simulateGeminiDiscovery()" id="discoverBtn" class="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-xs font-bold uppercase tracking-wider text-white transition shrink-0">
+                            Extract via AI
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Simulates Gemini API + Google Search grounding to auto-fill official poster, rules, eligibility, and dual deadlines.</p>
+                </div>
+
+                <!-- Extracted / Editable Fields -->
+                <form onsubmit="handleSaveDiscoveredEvent(event)" class="space-y-3 pt-2 border-t border-slate-800">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Competition / Hackathon Name</label>
+                            <input type="text" id="discTitle" required placeholder="Competition title..." class="w-full bg-[#101217] border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Event Poster Image URL (Optional)</label>
+                            <input type="url" id="discPosterUrl" placeholder="Auto-fetched or paste poster URL..." class="w-full bg-[#101217] border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Registration Deadline</label>
+                            <input type="date" id="discRegDate" class="w-full bg-[#101217] border border-slate-700 rounded px-3 py-1.5 text-white text-xs font-mono-tech">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Event / Build Start Date</label>
+                            <input type="date" id="discStartDate" class="w-full bg-[#101217] border border-slate-700 rounded px-3 py-1.5 text-white text-xs font-mono-tech">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Final Submission Deadline</label>
+                            <input type="date" id="discSubDate" class="w-full bg-[#101217] border border-slate-700 rounded px-3 py-1.5 text-white text-xs font-mono-tech">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Extracted Official Rules</label>
+                        <textarea id="discRules" rows="2" required placeholder="Team size, open-source requirements, API constraints..." class="w-full bg-[#101217] border border-slate-700 rounded px-3 py-1.5 text-white text-xs"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Extracted Eligibility</label>
+                        <input type="text" id="discEligibility" required placeholder="e.g., Open to university students & independent developers worldwide" class="w-full bg-[#101217] border border-slate-700 rounded px-3 py-1.5 text-white text-xs">
+                    </div>
+
+                    <div class="pt-3 flex justify-end gap-2.5 border-t border-slate-800">
+                        <button type="button" onclick="closeDiscoveryModal()" class="px-4 py-2 rounded border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white uppercase tracking-wider">Enroll &amp; Arm Alarms</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIN / CREATE ACCOUNT MODAL -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+        <div class="bg-[#15181e] border border-slate-700 w-full max-w-md rounded-lg shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-[#11141a]">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400 status-dot-live"></span>
+                    <h3 id="authModalTitle" class="font-display font-bold text-base sm:text-lg text-white tracking-wide">SIGN IN TO JARVIS</h3>
+                </div>
+                <button onclick="closeAuthModal()" id="authCloseBtn" class="hidden text-slate-400 hover:text-white">✕</button>
+            </div>
+
+            <div class="p-6 space-y-4 text-sm">
+                <!-- Toggle Sign In / Register -->
+                <div class="grid grid-cols-2 bg-[#101217] border border-slate-800 rounded-md p-1 text-xs">
+                    <button type="button" onclick="setAuthMode('login')" id="authTabLogin" class="py-1.5 rounded bg-slate-700 text-white font-semibold transition">Sign In</button>
+                    <button type="button" onclick="setAuthMode('register')" id="authTabRegister" class="py-1.5 rounded text-slate-400 hover:text-white transition">Create Account</button>
+                </div>
+
+                <div id="authError" class="hidden px-3 py-2 rounded bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs"></div>
+
+                <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Username</label>
+                        <input type="text" id="authUsername" required minlength="3" autocomplete="username" placeholder="Your name" class="w-full bg-[#101217] border border-slate-700 focus:border-sky-400 rounded px-3 py-2 text-white text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Password</label>
+                        <input type="password" id="authPassword" required minlength="4" autocomplete="current-password" placeholder="Enter password..." class="w-full bg-[#101217] border border-slate-700 focus:border-sky-400 rounded px-3 py-2 text-white text-xs outline-none">
+                    </div>
+
+                    <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded bg-sky-600 hover:bg-sky-500 text-xs font-bold uppercase tracking-wider text-white transition">
+                        Sign In
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- HELP / ARCHITECTURE MODAL -->
+    <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#15181e] border border-slate-700 w-full max-w-md rounded-lg shadow-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-display font-bold text-lg text-white">JARVIS ASSISTANT OVERVIEW</h3>
+                <button onclick="closeHelpModal()" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <ul class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+                <li><strong class="text-sky-400">• AI Competition Discovery:</strong> Uses Gemini with Google Search grounding to parse official rules, eligibility, registration dates, and final submission deadlines from a competition name.</li>
+                <li><strong class="text-amber-300">• Dual-Deadline Alarm Reminders:</strong> Automatically schedules reminders 1 day prior and on the exact day of both registration and submission deadlines with desktop notifications and audible alerts.</li>
+                <li><strong class="text-emerald-400">• Preparation Milestones:</strong> Click any enrolled card to check off preparation steps, add custom milestones, and track readiness progress with custom ordinal dates (e.g., <span class="font-mono-tech text-white">14 th december 2026</span>).</li>
+            </ul>
+            <div class="pt-2 flex justify-end">
+                <button onclick="closeHelpModal()" class="px-4 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_CLOUD_URL = 'https://jarvis-backend-ds6k.onrender.com';
+        const IS_PACKAGED_APP = window.location.protocol === 'file:' || Boolean(window.Capacitor);
+        const API_BASE_URL = localStorage.getItem('jarvis_server_url') || (IS_PACKAGED_APP ? DEFAULT_CLOUD_URL : DEFAULT_CLOUD_URL);
+        const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+        let authMode = 'login';
+        let currentUser = null;
+        let gmailConnected = false;
+        let gmailEmail = '';
+        let gmailPollTimer = null;
+        let gmailSyncInProgress = false;
+
+        function getApiBaseUrl() {
+            return (localStorage.getItem('jarvis_server_url') || API_BASE_URL).replace(/\/+$/, '');
+        }
+
+        function syncDesktopSession() {
+            try {
+                if (window.pywebview && window.pywebview.api && window.pywebview.api.sync_session) {
+                    const token = localStorage.getItem('jarvis_token') || '';
+                    window.pywebview.api.sync_session(token, getApiBaseUrl());
+                }
+            } catch (err) {
+                // Ignore if running in browser
+            }
+        }
+
+        async function apiFetch(path, options = {}) {
+            const headers = { ...(options.headers || {}) };
+            const token = localStorage.getItem('jarvis_token');
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            const res = await fetch(`${getApiBaseUrl()}${path}`, { ...options, headers });
+            if (res.status === 401 && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/register')) {
+                handleUnauthorized();
+            }
+            return res;
+        }
+
+        function handleUnauthorized() {
+            localStorage.removeItem('jarvis_token');
+            localStorage.removeItem('jarvis_username');
+            currentUser = null;
+            resetGmailState();
+            competitions = [];
+            updateAuthUI();
+            renderCards();
+            openAuthModal('login');
+        }
+
+        function updateAuthUI() {
+            const badge = document.getElementById('hudUsernameBadge');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const loginBtn = document.getElementById('openLoginBtn');
+            if (currentUser) {
+                badge.textContent = `@${currentUser.username}`;
+                badge.classList.remove('hidden');
+                logoutBtn.classList.remove('hidden');
+                loginBtn.classList.add('hidden');
+            } else {
+                badge.classList.add('hidden');
+                logoutBtn.classList.add('hidden');
+                loginBtn.classList.remove('hidden');
+            }
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            const loginTab = document.getElementById('authTabLogin');
+            const regTab = document.getElementById('authTabRegister');
+            const title = document.getElementById('authModalTitle');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const errEl = document.getElementById('authError');
+            errEl.classList.add('hidden');
+
+            if (mode === 'register') {
+                regTab.className = 'py-1.5 rounded bg-slate-700 text-white font-semibold transition';
+                loginTab.className = 'py-1.5 rounded text-slate-400 hover:text-white transition';
+                title.textContent = 'CREATE JARVIS ACCOUNT';
+                submitBtn.textContent = 'Create Account';
+            } else {
+                loginTab.className = 'py-1.5 rounded bg-slate-700 text-white font-semibold transition';
+                regTab.className = 'py-1.5 rounded text-slate-400 hover:text-white transition';
+                title.textContent = 'SIGN IN TO JARVIS';
+                submitBtn.textContent = 'Sign In';
+            }
+        }
+
+        function openAuthModal(mode = 'login') {
+            setAuthMode(mode);
+            const closeBtn = document.getElementById('authCloseBtn');
+            if (currentUser) {
+                closeBtn.classList.remove('hidden');
+            } else {
+                closeBtn.classList.add('hidden');
+            }
+            const modal = document.getElementById('authModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAuthModal() {
+            if (!currentUser) return;
+            const modal = document.getElementById('authModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleAuthSubmit(e) {
+            e.preventDefault();
+            const username = document.getElementById('authUsername').value.trim();
+            const password = document.getElementById('authPassword').value;
+            const errEl = document.getElementById('authError');
+            const submitBtn = document.getElementById('authSubmitBtn');
+
+            errEl.classList.add('hidden');
+            submitBtn.disabled = true;
+
+            try {
+                const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+                const res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.detail || 'Authentication failed');
+                }
+
+                localStorage.setItem('jarvis_token', data.token);
+                localStorage.setItem('jarvis_username', data.username);
+                currentUser = data.user || { username: data.username };
+                syncDesktopSession();
+                updateAuthUI();
+                document.getElementById('authPassword').value = '';
+                closeAuthModal();
+                await loadCompetitions();
+                await loadGmailStatus();
+                await pollActiveAlarm();
+                showToast(`Signed in as @${currentUser.username}`);
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        function logoutUser() {
+            localStorage.removeItem('jarvis_token');
+            localStorage.removeItem('jarvis_username');
+            currentUser = null;
+            resetGmailState();
+            syncDesktopSession();
+            competitions = [];
+            closeEventModal();
+            closeDiscoveryModal();
+            document.getElementById('activeAlarmBanner').classList.add('hidden');
+            updateAuthUI();
+            renderCards();
+            openAuthModal('login');
+            showToast('Signed out.');
+        }
+
+        async function initAuth() {
+            const token = localStorage.getItem('jarvis_token');
+            if (!token) {
+                updateAuthUI();
+                renderCards();
+                openAuthModal('login');
+                return;
+            }
+            try {
+                const res = await apiFetch('/api/auth/me');
+                if (!res.ok) return;
+                const data = await res.json();
+                currentUser = data.user;
+                syncDesktopSession();
+                updateAuthUI();
+                await loadCompetitions();
+                await loadGmailStatus();
+                await pollActiveAlarm();
+            } catch (err) {
+                openAuthModal('login');
+            }
+        }
+
+        function resetGmailState() {
+            if (gmailPollTimer) {
+                clearInterval(gmailPollTimer);
+                gmailPollTimer = null;
+            }
+            gmailConnected = false;
+            gmailEmail = '';
+            gmailSyncInProgress = false;
+            updateGmailUI();
+        }
+
+        function updateGmailUI() {
+            const badge = document.getElementById('gmailConnectedBadge');
+            const emailEl = document.getElementById('gmailConnectedEmail');
+            const btn = document.getElementById('gmailActionBtn');
+            const btnText = document.getElementById('gmailActionBtnText');
+            const icon = document.getElementById('gmailActionIcon');
+            const mobileBtn = document.getElementById('gmailMobileBtn');
+            const mobileBtnText = document.getElementById('gmailMobileBtnText');
+
+            if (badge && emailEl) {
+                if (gmailConnected && gmailEmail) {
+                    emailEl.textContent = gmailEmail;
+                    badge.classList.remove('hidden');
+                    badge.classList.add('flex');
+                } else {
+                    badge.classList.add('hidden');
+                    badge.classList.remove('flex');
+                }
+            }
+
+            const label = gmailSyncInProgress
+                ? 'Syncing...'
+                : (gmailConnected ? 'Sync Gmail' : 'Connect Gmail');
+
+            if (btnText) btnText.textContent = label;
+            if (mobileBtnText) mobileBtnText.textContent = gmailSyncInProgress ? 'Syncing...' : (gmailConnected ? 'Sync Gmail' : 'Gmail');
+            if (btn) btn.disabled = gmailSyncInProgress;
+            if (mobileBtn) mobileBtn.disabled = gmailSyncInProgress;
+
+            if (icon) {
+                if (gmailSyncInProgress) {
+                    icon.classList.add('animate-spin');
+                } else {
+                    icon.classList.remove('animate-spin');
+                }
+            }
+        }
+
+        async function loadGmailStatus() {
+            if (!currentUser) {
+                resetGmailState();
+                return false;
+            }
+            try {
+                const res = await apiFetch('/api/gmail/status');
+                if (!res.ok) return false;
+                const data = await res.json();
+                gmailConnected = Boolean(data.connected);
+                gmailEmail = data.email || '';
+                updateGmailUI();
+                return gmailConnected;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function openExternalOAuthUrl(url) {
+            if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser && window.Capacitor.Plugins.Browser.open) {
+                window.Capacitor.Plugins.Browser.open({ url });
+            } else {
+                window.open(url, '_blank', 'noopener');
+            }
+        }
+
+        function startGmailStatusPolling() {
+            if (gmailPollTimer) clearInterval(gmailPollTimer);
+            let attempts = 0;
+            gmailPollTimer = setInterval(async () => {
+                attempts += 1;
+                const connected = await loadGmailStatus();
+                if (connected) {
+                    clearInterval(gmailPollTimer);
+                    gmailPollTimer = null;
+                    showToast(`Gmail connected (${gmailEmail || 'linked'})! Click Sync Gmail to import competitions.`);
+                } else if (attempts >= 48) {
+                    clearInterval(gmailPollTimer);
+                    gmailPollTimer = null;
+                }
+            }, 2500);
+        }
+
+        async function handleGmailAction() {
+            if (!currentUser) {
+                openAuthModal('login');
+                return;
+            }
+            if (gmailSyncInProgress) return;
+
+            if (!gmailConnected) {
+                try {
+                    const res = await apiFetch('/api/gmail/auth-url');
+                    const data = await res.json();
+                    if (!res.ok) {
+                        throw new Error(data.detail || 'Could not start Gmail OAuth');
+                    }
+                    openExternalOAuthUrl(data.auth_url);
+                    showToast('Complete Google sign-in in your browser, then return here...');
+                    startGmailStatusPolling();
+                } catch (err) {
+                    showToast(`Gmail connect error: ${err.message}`);
+                }
+                return;
+            }
+
+            gmailSyncInProgress = true;
+            updateGmailUI();
+            try {
+                const res = await apiFetch('/api/gmail/sync', { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.detail || 'Gmail sync failed');
+                }
+                await loadCompetitions();
+                const syncedCount = (data.synced || []).length;
+                const scannedCount = data.scanned_count || 0;
+                if (syncedCount > 0) {
+                    showToast(`Synced ${syncedCount} new competition(s) from ${scannedCount} email(s)!`);
+                } else if (data.message) {
+                    showToast(data.message);
+                } else {
+                    showToast(`Scanned ${scannedCount} email(s) — no new competitions found.`);
+                }
+            } catch (err) {
+                showToast(`Gmail sync error: ${err.message}`);
+            } finally {
+                gmailSyncInProgress = false;
+                updateGmailUI();
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Custom Ordinal Date Formatter matching "12 th december 2026"
+        function formatCustomOrdinalDate(isoDateStr) {
+            if (!isoDateStr || !ISO_DATE_RE.test(isoDateStr.trim())) {
+                return isoDateStr || 'Open / Not Specified';
+            }
+            const [year, month, day] = isoDateStr.trim().split('-').map(Number);
+            const months = [
+                'january', 'february', 'march', 'april', 'may', 'june',
+                'july', 'august', 'september', 'october', 'november', 'december'
+            ];
+            let suffix = 'th';
+            if (day % 10 === 1 && day !== 11) suffix = 'st';
+            else if (day % 10 === 2 && day !== 12) suffix = 'nd';
+            else if (day % 10 === 3 && day !== 13) suffix = 'rd';
+            return `${day} ${suffix} ${months[month - 1]} ${year}`;
+        }
+
+        // Format multi-day window "17 th december 2026 – 20 th december 2026" or single date
+        function formatEventWindow(startIso, subIso) {
+            const hasStart = startIso && ISO_DATE_RE.test(startIso.trim());
+            const hasSub = subIso && ISO_DATE_RE.test(subIso.trim());
+            if (hasStart && hasSub && startIso.trim() !== subIso.trim()) {
+                return `${formatCustomOrdinalDate(startIso)} – ${formatCustomOrdinalDate(subIso)}`;
+            }
+            return formatCustomOrdinalDate(subIso);
+        }
+
+        // Subtract 1 day from ISO date string to calculate advance alarm date
+        function getMinusOneDay(isoDateStr) {
+            if (!isoDateStr || !ISO_DATE_RE.test(isoDateStr.trim())) return null;
+            const [year, month, day] = isoDateStr.trim().split('-').map(Number);
+            const dt = new Date(year, month - 1, day);
+            dt.setDate(dt.getDate() - 1);
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // Calculate days remaining from today's local date
+        function getDaysRemaining(isoDateStr) {
+            if (!isoDateStr || !ISO_DATE_RE.test(isoDateStr.trim())) return null;
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const [year, month, day] = isoDateStr.trim().split('-').map(Number);
+            const target = new Date(year, month - 1, day);
+            return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+        }
+
+        // Live SQLite Competitions State
+        let competitions = [];
+        let currentFilter = 'ALL';
+        let selectedEventId = null;
+
+        async function loadCompetitions() {
+            if (!currentUser) {
+                competitions = [];
+                renderCards();
+                return;
+            }
+            try {
+                const res = await apiFetch('/api/competitions');
+                if (!res.ok) throw new Error('Failed to load competitions');
+                const data = await res.json();
+                competitions = data.competitions || [];
+                renderCards();
+                if (selectedEventId !== null) {
+                    const updated = competitions.find(c => c.id === selectedEventId);
+                    if (updated) {
+                        updateModalAlarmUI(updated);
+                        renderModalChecklist(updated);
+                    }
+                }
+            } catch (err) {
+                showToast('Error loading competitions from backend.');
+            }
+        }
+
+        // Calculate milestone progress %
+        function getProgress(comp) {
+            if (!comp.tasks || comp.tasks.length === 0) return 0;
+            const completed = comp.tasks.filter(t => t.is_completed).length;
+            return Math.round((completed / comp.tasks.length) * 100);
+        }
+
+        const POSTER_GRADIENTS = [
+            'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%)',
+            'linear-gradient(135deg, #111827 0%, #312e81 60%, #4338ca 100%)',
+            'linear-gradient(135deg, #090d16 0%, #0f766e 65%, #115e59 100%)',
+            'linear-gradient(135deg, #18181b 0%, #701a75 60%, #86198f 100%)',
+            'linear-gradient(135deg, #1c1917 0%, #9a3412 60%, #c2410c 100%)'
+        ];
+
+        // Render Competition Cards
+        function renderCards() {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = '';
+
+            const filtered = competitions.filter(item => {
+                const progress = getProgress(item);
+                const regDays = getDaysRemaining(item.registration_deadline);
+                const subDays = getDaysRemaining(item.submission_deadline);
+                const isUrgent =
+                    (regDays !== null && regDays >= 0 && regDays <= 2) ||
+                    (subDays !== null && subDays >= 0 && subDays <= 3);
+
+                if (currentFilter === 'DUE_SOON') return isUrgent;
+                if (currentFilter === 'COMPLETED') return progress === 100;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-16 text-center bg-[#15181e]/80 border border-slate-800 rounded-md">
+                        <p class="text-slate-400 text-sm">${competitions.length === 0 ? 'No enrolled competitions yet. Click "+ AI Discover Competition" to add one.' : 'No enrolled competitions match this filter.'}</p>
+                        ${competitions.length > 0 ? `<button onclick="filterEvents('ALL')" class="mt-3 px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white rounded">Show All Enrolled Events</button>` : ''}
+                    </div>
+                `;
+                updateHUDMetrics();
+                return;
+            }
+
+            filtered.forEach((item) => {
+                const progress = getProgress(item);
+                const completedCount = (item.tasks || []).filter(t => t.is_completed).length;
+                const totalCount = (item.tasks || []).length;
+                const regOrdinal = formatCustomOrdinalDate(item.registration_deadline);
+                const subOrdinal = formatEventWindow(item.event_start_date, item.submission_deadline);
+                const subDaysLeft = getDaysRemaining(item.submission_deadline);
+
+                let subWindowLabel = 'Open';
+                let subWindowColor = 'text-slate-300';
+                if (subDaysLeft !== null) {
+                    if (subDaysLeft < 0) {
+                        subWindowLabel = `${Math.abs(subDaysLeft)}d overdue`;
+                        subWindowColor = 'text-rose-400';
+                    } else if (subDaysLeft === 0) {
+                        subWindowLabel = 'Due Today';
+                        subWindowColor = 'text-amber-400';
+                    } else {
+                        subWindowLabel = `${subDaysLeft} days left`;
+                        subWindowColor = subDaysLeft <= 6 ? 'text-amber-400' : 'text-emerald-400';
+                    }
+                }
+
+                const fallbackGradient = POSTER_GRADIENTS[item.id % POSTER_GRADIENTS.length];
+                const hasPoster = Boolean(item.poster_url && item.poster_url.trim());
+                const posterHtml = hasPoster
+                    ? `<img src="${escapeHtml(item.poster_url)}" alt="${escapeHtml(item.name)} Poster" class="poster-img w-full h-full object-cover object-center" onerror="this.style.display='none'">`
+                    : '';
+
+                const card = document.createElement('article');
+                card.className = `jarvis-card rounded-sm flex flex-col cursor-pointer ${item.alarms_active ? 'alarm-active' : ''}`;
+                card.onclick = () => openEventModal(item.id);
+
+                card.innerHTML = `
+                    <!-- TOP EVENT POSTER HERO SECTION -->
+                    <div class="relative h-64 sm:h-72 w-full overflow-hidden bg-slate-900" style="background-image: ${fallbackGradient};">
+                        ${posterHtml}
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#15181e] via-[#15181e]/30 to-black/35"></div>
+
+                        <!-- Top Alarm Status Pill & Slot Label -->
+                        <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between">
+                            <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/15">
+                                <span class="w-2 h-2 rounded-full ${item.alarms_active ? 'bg-amber-400 status-dot-live' : 'bg-slate-500'}"></span>
+                                <span class="text-[11px] font-medium tracking-wide text-slate-100">
+                                    ${item.alarms_active ? 'Dual Alarms Armed' : 'Alarms Muted'}
+                                </span>
+                            </div>
+
+                            <span class="px-2 py-0.5 rounded bg-black/65 backdrop-blur-md border border-white/10 font-display font-bold text-sm sm:text-base tracking-wider text-white/95 drop-shadow">${escapeHtml(item.slot)}</span>
+                        </div>
+
+                        <!-- Bottom Left Main Competition / Hackathon Name -->
+                        <div class="absolute bottom-3.5 left-4 right-4">
+                            <h2 class="font-display font-bold text-xl sm:text-2xl leading-snug tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
+                                ${escapeHtml(item.name)}
+                            </h2>
+                        </div>
+                    </div>
+
+                    <!-- MIDDLE DUAL-DEADLINE ROW (Custom Ordinal Dates) -->
+                    <div class="px-4 py-3 bg-[#161920] border-t border-white/10 space-y-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-400">Registration Deadline</span>
+                            <span class="font-mono-tech font-semibold text-sky-300">${escapeHtml(regOrdinal)}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-400">Final Submission</span>
+                            <span class="font-mono-tech font-semibold text-amber-300">${escapeHtml(subOrdinal)}</span>
+                        </div>
+                    </div>
+
+                    <!-- BOTTOM PREPARATION MILESTONES & PROGRESS FOOTER -->
+                    <div class="px-4 py-3.5 bg-[#101217] border-t border-white/5 mt-auto space-y-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Prep Milestones</span>
+                                <span class="font-mono-tech text-sm font-bold text-white">${completedCount}/${totalCount} Steps</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Submission Window</span>
+                                <span class="font-mono-tech text-sm font-bold ${subWindowColor}">
+                                    ${subWindowLabel}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="space-y-1">
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300" style="width: ${progress}%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono-tech">
+                                <span>Click card to manage checklist</span>
+                                <span class="text-emerald-300 font-semibold">${progress}% Ready</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            updateHUDMetrics();
+        }
+
+        // Update Top HUD & Filter Counts
+        function updateHUDMetrics() {
+            const enrolledCount = competitions.length;
+            const activeAlarms = competitions.reduce((sum, c) => {
+                if (!c.alarms_active) return sum;
+                let count = 0;
+                if (ISO_DATE_RE.test((c.registration_deadline || '').trim())) count += 2;
+                if (ISO_DATE_RE.test((c.submission_deadline || '').trim())) count += 2;
+                if (
+                    c.event_start_date &&
+                    ISO_DATE_RE.test(c.event_start_date.trim()) &&
+                    c.event_start_date.trim() !== (c.submission_deadline || '').trim()
+                ) {
+                    count += 2;
+                }
+                return sum + count;
+            }, 0);
+            const totalProgress = enrolledCount > 0
+                ? Math.round(competitions.reduce((acc, c) => acc + getProgress(c), 0) / enrolledCount)
+                : 0;
+
+            document.getElementById('hudEnrolledCount').textContent = enrolledCount;
+            document.getElementById('hudAlarmCount').textContent = activeAlarms;
+            document.getElementById('hudAvgPrep').textContent = `${totalProgress}%`;
+
+            const allBtn = document.getElementById('filter-ALL');
+            if (allBtn) allBtn.textContent = `Enrolled (${enrolledCount})`;
+        }
+
+        // Filter Handler
+        function filterEvents(type) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-700', 'text-white', 'font-semibold');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById(`filter-${type}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-slate-700', 'text-white', 'font-semibold');
+                activeBtn.classList.remove('text-slate-400');
+            }
+            renderCards();
+        }
+
+        // Open Event Detail & Checklist Modal
+        function openEventModal(id) {
+            const item = competitions.find(c => c.id === id);
+            if (!item) return;
+            selectedEventId = id;
+
+            const banner = document.getElementById('modalBanner');
+            const fallbackGradient = POSTER_GRADIENTS[item.id % POSTER_GRADIENTS.length];
+            if (item.poster_url && item.poster_url.trim()) {
+                banner.style.backgroundImage = `url('${item.poster_url}'), ${fallbackGradient}`;
+            } else {
+                banner.style.backgroundImage = fallbackGradient;
+            }
+
+            document.getElementById('modalSlotLabel').textContent = item.slot;
+            document.getElementById('modalTitle').textContent = item.name;
+            document.getElementById('modalRules').textContent = item.rules_summary || 'No rules summary provided.';
+            document.getElementById('modalEligibility').textContent = item.eligibility || 'Not specified.';
+
+            // Dual Deadlines & Multi-Day Event Alert Dates in Custom Ordinal Format
+            const regOrd = formatCustomOrdinalDate(item.registration_deadline);
+            const regMinus = getMinusOneDay(item.registration_deadline);
+            const subOrd = formatCustomOrdinalDate(item.submission_deadline);
+            const subMinus = getMinusOneDay(item.submission_deadline);
+            const hasDistinctStart =
+                item.event_start_date &&
+                ISO_DATE_RE.test(item.event_start_date.trim()) &&
+                item.event_start_date.trim() !== (item.submission_deadline || '').trim();
+
+            document.getElementById('modalRegDate').textContent = regOrd;
+            document.getElementById('modalRegAlerts').textContent = regMinus
+                ? `Registration: ${formatCustomOrdinalDate(regMinus)} & ${regOrd}`
+                : 'No scheduled date alert';
+
+            document.getElementById('modalSubDate').textContent = formatEventWindow(
+                item.event_start_date,
+                item.submission_deadline
+            );
+
+            const startAlertsEl = document.getElementById('modalStartAlerts');
+            if (hasDistinctStart) {
+                const startOrd = formatCustomOrdinalDate(item.event_start_date);
+                const startMinus = getMinusOneDay(item.event_start_date);
+                startAlertsEl.textContent = `Hackathon Kickoff: ${formatCustomOrdinalDate(startMinus)} & ${startOrd}`;
+                startAlertsEl.classList.remove('hidden');
+            } else {
+                startAlertsEl.classList.add('hidden');
+            }
+
+            document.getElementById('modalSubAlerts').textContent = subMinus
+                ? `Final Submission Due: ${formatCustomOrdinalDate(subMinus)} & ${subOrd}`
+                : 'No scheduled date alert';
+
+            updateModalAlarmUI(item);
+            renderModalChecklist(item);
+
+            const modal = document.getElementById('eventModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function updateModalAlarmUI(item) {
+            const pill = document.getElementById('modalAlarmPill');
+            const btn = document.getElementById('modalToggleAlarmBtn');
+            if (item.alarms_active) {
+                pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Dual Alarms Armed`;
+                pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 border border-amber-400/50 text-amber-300 flex items-center gap-2 backdrop-blur-md';
+                btn.textContent = 'Alarms Active (Click to Mute)';
+                btn.className = 'px-2.5 py-1 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition';
+            } else {
+                pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> Alarms Muted`;
+                pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-700/60 border border-slate-600 text-slate-300 flex items-center gap-2 backdrop-blur-md';
+                btn.textContent = 'Alarms Muted (Click to Arm)';
+                btn.className = 'px-2.5 py-1 rounded text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 transition';
+            }
+        }
+
+        async function toggleEventAlarm() {
+            if (!selectedEventId) return;
+            const item = competitions.find(c => c.id === selectedEventId);
+            if (!item) return;
+            const nextState = !item.alarms_active;
+
+            const res = await apiFetch(`/api/competitions/${selectedEventId}/alarm`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ alarms_active: nextState })
+            });
+            if (res.ok) {
+                item.alarms_active = nextState;
+                updateModalAlarmUI(item);
+                renderCards();
+                showToast(nextState ? `Armed dual-deadline alarms for ${item.name}` : `Muted alarms for ${item.name}`);
+            }
+        }
+
+        function renderModalChecklist(item) {
+            const container = document.getElementById('modalChecklist');
+            container.innerHTML = '';
+
+            (item.tasks || []).forEach((t) => {
+                const row = document.createElement('label');
+                row.className = 'flex items-center justify-between gap-3 p-2.5 rounded bg-[#161920] hover:bg-[#1c2029] border border-slate-800/90 cursor-pointer transition';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" ${t.is_completed ? 'checked' : ''} onchange="toggleMilestone(${t.id})" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                        <span class="text-xs ${t.is_completed ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(t.title)}</span>
+                    </div>
+                    <button type="button" onclick="event.preventDefault(); removeMilestone(${t.id})" class="text-slate-500 hover:text-rose-400 text-xs px-1" title="Remove step">✕</button>
+                `;
+                container.appendChild(row);
+            });
+
+            const pct = getProgress(item);
+            document.getElementById('modalProgressText').textContent = `${pct}% Complete`;
+            document.getElementById('modalProgressBar').style.width = `${pct}%`;
+        }
+
+        async function toggleMilestone(taskId) {
+            const res = await apiFetch(`/api/tasks/${taskId}/toggle`, { method: 'POST' });
+            if (res.ok) {
+                const data = await res.json();
+                const item = competitions.find(c => c.id === selectedEventId);
+                if (item) {
+                    const target = item.tasks.find(t => t.id === taskId);
+                    if (target) target.is_completed = data.is_completed;
+                    renderModalChecklist(item);
+                    renderCards();
+                }
+            }
+        }
+
+        async function addMilestone() {
+            const input = document.getElementById('newMilestoneInput');
+            const title = input.value.trim();
+            if (!title || !selectedEventId) return;
+
+            const res = await apiFetch(`/api/competitions/${selectedEventId}/tasks`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                const item = competitions.find(c => c.id === selectedEventId);
+                if (item) {
+                    item.tasks.push(data.task);
+                    input.value = '';
+                    renderModalChecklist(item);
+                    renderCards();
+                }
+            }
+        }
+
+        async function removeMilestone(taskId) {
+            const res = await apiFetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+            if (res.ok) {
+                const item = competitions.find(c => c.id === selectedEventId);
+                if (item) {
+                    item.tasks = item.tasks.filter(t => t.id !== taskId);
+                    renderModalChecklist(item);
+                    renderCards();
+                }
+            }
+        }
+
+        async function deleteCurrentEvent() {
+            if (!selectedEventId) return;
+            const res = await apiFetch(`/api/competitions/${selectedEventId}`, { method: 'DELETE' });
+            if (res.ok) {
+                closeEventModal();
+                await loadCompetitions();
+                showToast('Removed competition from tracker.');
+            }
+        }
+
+        function closeEventModal() {
+            const modal = document.getElementById('eventModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            selectedEventId = null;
+        }
+
+        // AI Competition Discovery & Summarizer Modal
+        function openDiscoveryModal() {
+            document.getElementById('discoverQueryInput').value = '';
+            document.getElementById('discTitle').value = '';
+            document.getElementById('discPosterUrl').value = '';
+            document.getElementById('discRegDate').value = '';
+            document.getElementById('discStartDate').value = '';
+            document.getElementById('discSubDate').value = '';
+            document.getElementById('discRules').value = '';
+            document.getElementById('discEligibility').value = '';
+            const modal = document.getElementById('discoveryModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDiscoveryModal() {
+            const modal = document.getElementById('discoveryModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Live Gemini API + Google Search Grounding Extraction
+        async function simulateGeminiDiscovery() {
+            const query = document.getElementById('discoverQueryInput').value.trim();
+            const btn = document.getElementById('discoverBtn');
+            if (!query) {
+                showToast('Enter a competition name first.');
+                return;
+            }
+
+            btn.textContent = 'Searching...';
+            btn.disabled = true;
+
+            try {
+                const res = await apiFetch('/api/discover', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.detail || 'Discovery failed');
+                }
+
+                document.getElementById('discTitle').value = data.name || query;
+                document.getElementById('discPosterUrl').value = data.poster_url || '';
+                document.getElementById('discRegDate').value = ISO_DATE_RE.test(data.registration_deadline || '')
+                    ? data.registration_deadline
+                    : '';
+                document.getElementById('discStartDate').value = ISO_DATE_RE.test(data.event_start_date || '')
+                    ? data.event_start_date
+                    : '';
+                document.getElementById('discSubDate').value = ISO_DATE_RE.test(data.submission_deadline || '')
+                    ? data.submission_deadline
+                    : '';
+                document.getElementById('discRules').value = data.rules_summary || '';
+                document.getElementById('discEligibility').value = data.eligibility || '';
+
+                showToast(`Gemini extracted official details for "${data.name || query}"`);
+            } catch (err) {
+                showToast(`AI Discovery error: ${err.message}`);
+            } finally {
+                btn.textContent = 'Extract via AI';
+                btn.disabled = false;
+            }
+        }
+
+        async function handleSaveDiscoveredEvent(e) {
+            e.preventDefault();
+            const payload = {
+                name: document.getElementById('discTitle').value.trim(),
+                poster_url: document.getElementById('discPosterUrl').value.trim(),
+                registration_deadline: document.getElementById('discRegDate').value || 'Open / Not Specified',
+                event_start_date: document.getElementById('discStartDate').value || null,
+                submission_deadline: document.getElementById('discSubDate').value || 'Open / Not Specified',
+                rules_summary: document.getElementById('discRules').value.trim(),
+                eligibility: document.getElementById('discEligibility').value.trim()
+            };
+
+            const res = await apiFetch('/api/competitions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                closeDiscoveryModal();
+                await loadCompetitions();
+                showToast(`Enrolled in "${payload.name}" — Dual alarms scheduled!`);
+            } else {
+                showToast('Failed to save competition.');
+            }
+        }
+
+        // Trigger real Windows winsound + plyer desktop notification on backend
+        async function testAudibleAlarm() {
+            const btn = document.getElementById('testAlarmBtn');
+            if (btn) {
+                btn.classList.add('alarm-ringing');
+                setTimeout(() => btn.classList.remove('alarm-ringing'), 2000);
+            }
+
+            try {
+                const res = await apiFetch('/api/alarm/test', { method: 'POST' });
+                if (res.ok) {
+                    await pollActiveAlarm();
+                    showToast('JARVIS ALARM triggered via Windows winsound & desktop notification.');
+                }
+            } catch (err) {
+                showToast('Could not reach alarm backend.');
+            }
+        }
+
+        async function pollActiveAlarm() {
+            if (!currentUser) return;
+            try {
+                const res = await apiFetch('/api/alarm/active');
+                if (!res.ok) return;
+                const data = await res.json();
+                const banner = document.getElementById('activeAlarmBanner');
+                const text = document.getElementById('activeAlarmText');
+                if (data.active) {
+                    text.textContent = `${data.active.title}: ${data.active.message}`;
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            } catch (err) {
+                // Ignore transient poll errors
+            }
+        }
+
+        async function dismissActiveAlarm() {
+            const res = await apiFetch('/api/alarm/dismiss', { method: 'POST' });
+            if (res.ok) {
+                document.getElementById('activeAlarmBanner').classList.add('hidden');
+                showToast('Alarm dismissed.');
+            }
+        }
+
+        // Help Modal
+        function openHelpModal() {
+            const modal = document.getElementById('helpModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHelpModal() {
+            const modal = document.getElementById('helpModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Toast Notification
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            banner.textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 4200);
+        }
+
+        // Live Clock & Dynamic Ordinal Date
+        function updateClock() {
+            const now = new Date();
+            const hrs = String(now.getHours()).padStart(2, '0');
+            const mins = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('liveClock').textContent = `${hrs}:${mins}`;
+
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            document.getElementById('liveOrdinalDate').textContent = formatCustomOrdinalDate(`${y}-${m}-${d}`);
+        }
+
+        setInterval(updateClock, 1000);
+        setInterval(pollActiveAlarm, 3000);
+        updateClock();
+        initAuth();
+    </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "appId": "com.jarvis.assistant",
+  "appName": "Jarvis",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#38bdf8"
+    }
+  }
+}
