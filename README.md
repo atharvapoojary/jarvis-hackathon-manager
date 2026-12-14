@@ -2,8 +2,7 @@
 
 Jarvis is a multi-user competition discovery, deadline alarm, and milestone tracker backed by FastAPI, PostgreSQL (Neon) / SQLite, and Google Gemini, with Web, Windows Desktop (`PyWebView`), and Android (`Capacitor`) frontends.
 
-<img width="955" height="650" alt="clean_by_devriq_tools_desktop_pic_of_jarvis" src="https://github.com/user-attachments/assets/17c1e315-5ae2-4d74-8e70-4a07cacaf5aa" />
-
+<img width="959" height="650" alt="clean_by_devriq_tools_image_8213b936" src="https://github.com/user-attachments/assets/d87e0513-ea8c-4a49-b4e8-97f79c46297d" />
 
 ## Features
 
