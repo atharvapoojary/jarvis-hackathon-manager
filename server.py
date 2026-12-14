@@ -528,12 +528,15 @@ def _build_google_oauth_flow(state: str | None = None) -> Any:
             "redirect_uris": [GMAIL_REDIRECT_URI],
         }
     }
-    return Flow.from_client_config(
+    flow = Flow.from_client_config(
         client_config,
         scopes=GMAIL_SCOPES,
         state=state,
         redirect_uri=GMAIL_REDIRECT_URI,
+        autogenerate_code_verifier=False,
     )
+    flow.code_verifier = None
+    return flow
 
 
 def _create_oauth_state(user_id: int) -> str:
@@ -681,6 +684,7 @@ def gmail_auth_url(
 ) -> dict[str, str]:
     state = _create_oauth_state(current_user["id"])
     flow = _build_google_oauth_flow()
+    flow.code_verifier = None
     auth_url, _ = flow.authorization_url(
         access_type="offline",
         prompt="consent",
@@ -721,6 +725,7 @@ def gmail_callback(
             raise HTTPException(status_code=404, detail="User not found")
 
         flow = _build_google_oauth_flow(state=state)
+        flow.code_verifier = None
         os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] = "1"
         flow.fetch_token(code=code)
         creds = flow.credentials
