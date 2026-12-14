@@ -2,6 +2,9 @@
 
 Jarvis is a multi-user competition discovery, deadline alarm, and milestone tracker backed by FastAPI, PostgreSQL (Neon) / SQLite, and Google Gemini, with Web, Windows Desktop (`PyWebView`), and Android (`Capacitor`) frontends.
 
+<img width="955" height="650" alt="clean_by_devriq_tools_desktop_pic_of_jarvis" src="https://github.com/user-attachments/assets/17c1e315-5ae2-4d74-8e70-4a07cacaf5aa" />
+
+
 ## Features
 
 - **AI Competition Discovery**: Uses Google Gemini with Search grounding (`gemini_search.py`) to look up official event details, deadlines, eligibility, and rules.
