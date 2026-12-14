@@ -33,7 +33,7 @@ def _get_fernet() -> Fernet:
     if raw:
         try:
             return Fernet(raw.encode("utf-8"))
-        except ValueError:
+        except (ValueError, TypeError):
             derived = base64.urlsafe_b64encode(hashlib.sha256(raw.encode("utf-8")).digest())
             return Fernet(derived)
 

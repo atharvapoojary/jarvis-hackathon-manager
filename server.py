@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import base64
+import html
 import json
 import os
 import re
 import secrets
 import threading
 import time
+import traceback
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -694,66 +696,78 @@ def gmail_callback(
     state: str | None = None,
     error: str | None = None,
 ) -> HTMLResponse:
-    if error or not code or not state:
-        msg = error or "Missing authorization code or state."
+    def _error_html(message: str, status_code: int = 400) -> HTMLResponse:
+        safe_msg = html.escape(message)
         return HTMLResponse(
             content=f"""<!DOCTYPE html>
 <html><head><title>Jarvis Gmail Connection</title></head>
 <body style="background:#0f1115;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
   <div style="background:#15181e;border:1px solid #334155;border-radius:12px;padding:32px;max-width:440px;text-align:center;">
     <h2 style="color:#fb7185;margin-top:0;">Gmail Connection Failed</h2>
-    <p style="color:#cbd5e1;font-size:14px;">{msg}</p>
+    <p style="color:#cbd5e1;font-size:14px;">{safe_msg}</p>
   </div>
 </body></html>""",
-            status_code=400,
+            status_code=status_code,
         )
 
-    user_id = _decode_oauth_state(state)
-    user = get_user_by_id(user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+    if error or not code or not state:
+        msg = error or "Missing authorization code or state."
+        return _error_html(msg, status_code=400)
 
-    flow = _build_google_oauth_flow(state=state)
-    flow.fetch_token(code=code)
-    creds = flow.credentials
-
-    from googleapiclient.discovery import build
-
-    email_addr = ""
     try:
-        oauth2_service = build("oauth2", "v2", credentials=creds, cache_discovery=False)
-        userinfo = oauth2_service.userinfo().get().execute()
-        email_addr = (userinfo.get("email") or "").strip()
-    except Exception:
-        pass
+        user_id = _decode_oauth_state(state)
+        user = get_user_by_id(user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found")
 
-    if not email_addr:
-        gmail_service = build("gmail", "v1", credentials=creds, cache_discovery=False)
-        profile = gmail_service.users().getProfile(userId="me").execute()
-        email_addr = (profile.get("emailAddress") or "").strip()
+        flow = _build_google_oauth_flow(state=state)
+        os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] = "1"
+        flow.fetch_token(code=code)
+        creds = flow.credentials
 
-    save_user_gmail_tokens(
-        user_id=user_id,
-        gmail_email=email_addr,
-        refresh_token=creds.refresh_token,
-    )
+        from googleapiclient.discovery import build
 
-    return HTMLResponse(
-        content=f"""<!DOCTYPE html>
+        email_addr = ""
+        try:
+            oauth2_service = build("oauth2", "v2", credentials=creds, cache_discovery=False)
+            userinfo = oauth2_service.userinfo().get().execute()
+            email_addr = (userinfo.get("email") or "").strip()
+        except Exception:
+            pass
+
+        if not email_addr:
+            gmail_service = build("gmail", "v1", credentials=creds, cache_discovery=False)
+            profile = gmail_service.users().getProfile(userId="me").execute()
+            email_addr = (profile.get("emailAddress") or "").strip()
+
+        save_user_gmail_tokens(
+            user_id=user_id,
+            gmail_email=email_addr,
+            refresh_token=creds.refresh_token,
+        )
+
+        safe_email = html.escape(email_addr or "your Gmail account")
+        return HTMLResponse(
+            content=f"""<!DOCTYPE html>
 <html><head><title>Gmail Connected — Jarvis</title></head>
 <body style="background:#0f1115;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
   <div style="background:#15181e;border:1px solid #0284c7;border-radius:12px;padding:36px;max-width:460px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
     <div style="width:48px;height:48px;border-radius:50%;background:rgba(16,185,129,0.15);border:1px solid #34d399;color:#34d399;display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px;">&#10003;</div>
     <h2 style="color:#38bdf8;margin:0 0 10px 0;">Gmail Connected!</h2>
     <p style="color:#cbd5e1;font-size:14px;line-height:1.5;margin:0 0 12px 0;">
-      Linked <strong style="color:#ffffff;">{email_addr or 'your Gmail account'}</strong> to Jarvis.
+      Linked <strong style="color:#ffffff;">{safe_email}</strong> to Jarvis.
     </p>
     <p style="color:#94a3b8;font-size:13px;margin:0;">
       Gmail Connected! You can close this window and return to Jarvis.
     </p>
   </div>
 </body></html>"""
-    )
+        )
+    except Exception as e:
+        traceback.print_exc()
+        err_msg = e.detail if isinstance(e, HTTPException) else str(e)
+        err_status = e.status_code if isinstance(e, HTTPException) else 500
+        return _error_html(err_msg or "Unexpected error during Gmail connection.", status_code=err_status)
 
 
 @app.get("/api/gmail/status")
